@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.title }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('market.index') }}">← {{ t('Marketplace') }}</a>
+<article class="card detail">
+  {% if images %}<div class="product-gallery">{% for image in images %}<img src="{{ url_for('static',filename='uploads/' ~ image.filename) }}" alt="{{ product.title }} · {{ loop.index }}" {% if loop.first %}class="primary-photo"{% endif %}>{% endfor %}</div>{% else %}<div class="product-gallery-empty">{{ t('No photos yet.') }}</div>{% endif %}
+  <span class="tag">{{ t(product.category_name) }}</span><h1>{{ product.title }}</h1>
+  <p>{{ t('Seller') }}: {{ product.seller }} · {{ t('Status') }}: {{ t(product.status) }}</p>
+  <strong class="price">¥{{ product.price }}</strong><p>{{ product.description or t('No description.') }}</p>
+  {% if session.user_id == product.seller_id and product.status == 'available' %}
+  <div class="actions"><a class="button secondary" href="{{ url_for('market.edit',product_id=product.product_id) }}">{{ t('Edit') }}</a><form method="post" action="{{ url_for('market.remove',product_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-button">{{ t('Remove') }}</button></form></div>
+  {% elif session.user_id and product.status == 'available' %}
+  <div class="actions"><form method="post" action="{{ url_for('market.buy',product_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Buy (simulated)') }}</button></form><form method="post" action="{{ url_for('messages.start',subject_type='product',subject_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary">{{ t('Chat with seller') }}</button></form></div>
+  {% elif not session.user_id and product.status == 'available' %}<a class="button secondary" href="{{ url_for('auth.login') }}">{{ t('Log in to chat') }}</a>
+  {% elif session.user_id and product.status == 'sold' and (session.user_id == product.seller_id or session.user_id == product.buyer_id) %}
+  <form method="post" action="{{ url_for('messages.start',subject_type='product',subject_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary">{{ t('Chat with buyer') if session.user_id == product.seller_id else t('Chat with seller') }}</button></form>
+  {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,35 @@
+{
+  "product_id": 1003,
+  "purchase_attempts": [
+    {
+      "user_id": 2,
+      "outcome": "success"
+    },
+    {
+      "user_id": 3,
+      "outcome": "BusinessError",
+      "detail": "This item is no longer available."
+    }
+  ],
+  "product_final": {
+    "status": "sold",
+    "orders": 1
+  },
+  "ride_id": 1002,
+  "booking_attempts": [
+    {
+      "user_id": 2,
+      "outcome": "success"
+    },
+    {
+      "user_id": 3,
+      "outcome": "BusinessError",
+      "detail": "No seats are available."
+    }
+  ],
+  "ride_final": {
+    "available_seats": 0,
+    "total_seats": 1,
+    "active_bookings": 1
+  }
+}

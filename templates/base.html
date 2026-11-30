@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ 'zh-CN' if lang == 'zh' else 'en' }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}CampusConnect{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='hub.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='features.css') }}">
+</head>
+<body class="{{ 'hub-page' if request.endpoint == 'dashboard.home' else 'inner-page' }}">
+  <header><nav class="container" aria-label="{{ t('Main navigation') }}">
+    {% if request.endpoint != 'dashboard.home' %}
+      <a class="back-to-hub" href="{{ url_for('dashboard.home') }}" aria-label="{{ t('Back to apps') }}" title="{{ t('Back to apps') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/><path d="M7 12h13"/></svg>
+      </a>
+    {% endif %}
+    <a class="brand" href="{{ url_for('dashboard.home') }}">CampusConnect</a>
+    <span class="spacer"></span>
+    <form method="post" action="{{ url_for('change_language') }}" class="language-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button class="language-button" type="submit" name="lang" value="{{ 'zh' if lang == 'en' else 'en' }}" aria-label="{{ t('Switch language') }}">{{ '中文' if lang == 'en' else 'English' }}</button>
+    </form>
+    {% if session.user_id %}
+      <a href="{{ url_for('auth.profile') }}">{{ session.username }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link" type="submit">{{ t('Log out') }}</button></form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">{{ t('Log in') }}</a>
+      <a href="{{ url_for('auth.register') }}">{{ t('Register') }}</a>
+    {% endif %}
+  </nav></header>
+  <main class="container">
+    {% for category,message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ t(message) }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container">CampusConnect · {{ t('Database Systems course project') }} <a class="footer-stat" href="{{ url_for('dashboard.stats') }}">{{ t('Statistics') }}</a></footer>
+</body></html>

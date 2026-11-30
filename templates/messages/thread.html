@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Chat with') }} {{ conversation.partner_name }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('messages.inbox') }}">← {{ t('Messages') }}</a>
+<section class="card chat-panel">
+  <div class="chat-heading">
+    <div><p class="eyebrow">{{ t('Private conversation') }}</p><h1>{{ t('Chat with') }} {{ conversation.partner_name }}</h1>
+      <a href="{{ url_for('market.detail',product_id=conversation.subject_id) if conversation.subject_type == 'product' else url_for('rides.detail',ride_id=conversation.subject_id) }}">
+        {% if conversation.subject_type == 'product' %}{{ conversation.product_title }}{% else %}{{ t(conversation.origin) }} → {{ t(conversation.destination) }}{% endif %}
+      </a>
+    </div>
+  </div>
+  <div id="chat-messages" class="chat-messages" data-poll-url="{{ url_for('messages.poll',conversation_id=conversation.conversation_id) }}" data-self-id="{{ session.user_id }}" data-last-id="{{ last_id }}" role="log" aria-live="polite">
+    {% for message in messages %}<div class="chat-message {{ 'mine' if message.sender_id == session.user_id else 'theirs' }}" data-id="{{ message.message_id }}"><span class="message-author">{{ message.sender_name }} · {{ message.created_at.strftime('%Y-%m-%d %H:%M') }}</span><p>{{ message.body }}</p></div>{% else %}<p class="chat-empty" id="chat-empty">{{ t('No messages yet. Say hello!') }}</p>{% endfor %}
+  </div>
+  <form method="post" class="chat-compose">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="message-body">{{ t('Message') }}</label>
+    <textarea id="message-body" name="body" rows="3" maxlength="2000" placeholder="{{ t('Write a message...') }}" required></textarea>
+    <button type="submit">{{ t('Send message') }}</button>
+  </form>
+</section>
+<script src="{{ url_for('static',filename='chat.js') }}" defer></script>
+{% endblock %}

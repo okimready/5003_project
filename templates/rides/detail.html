@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Ride') }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('rides.index') }}">← {{ t('Rides') }}</a>
+<article class="card detail">
+  <span class="tag">{{ t(ride.status) }}</span>
+  <h1>{{ t(ride.origin) }} → {{ t(ride.destination) }}</h1>
+  <p>{{ ride.departure_time }} · {{ t('Initiator') }}: {{ ride.initiator }}</p>
+  <p>{{ ride.available_seats }} {{ t('of') }} {{ ride.total_seats }} {{ t('seats available') }}</p>
+  <strong class="price">¥{{ ride.price_per_seat }} / {{ t('seat') }}</strong>
+  {% if session.user_id and session.user_id != ride.driver_id and ride.status == 'open' and ride.departure_time > now() %}
+    <form method="post" action="{{ url_for('messages.start',subject_type='ride',subject_id=ride.ride_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">{{ t('Chat with initiator') }}</button></form>
+  {% elif not session.user_id and ride.status == 'open' %}<a class="button secondary" href="{{ url_for('auth.login') }}">{{ t('Log in to chat') }}</a>{% endif %}
+  {% if session.user_id == ride.driver_id %}
+    {% if ride.status == 'open' %}
+      <form method="post" action="{{ url_for('rides.cancel_ride',ride_id=ride.ride_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-button">{{ t('Cancel ride') }}</button></form>
+      {% if ride.departure_time <= now() %}<form method="post" action="{{ url_for('rides.complete',ride_id=ride.ride_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Mark completed') }}</button></form>{% endif %}
+    {% endif %}
+    <h2>{{ t('Passengers') }}</h2><ul>{% for p in passengers %}<li>{{ p.username }}</li>{% else %}<li>{{ t('No passengers yet.') }}</li>{% endfor %}</ul>
+  {% elif session.user_id and ride.status == 'open' %}
+    {% if booking and booking.status == 'active' %}<form method="post" action="{{ url_for('rides.cancel',ride_id=ride.ride_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary">{{ t('Cancel booking') }}</button></form>
+    {% elif ride.available_seats > 0 %}<form method="post" action="{{ url_for('rides.book',ride_id=ride.ride_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Book a seat') }}</button></form>{% endif %}
+  {% endif %}
+</article>
+{% endblock %}

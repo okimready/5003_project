@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Statistics') }} · CampusConnect{% endblock %}
+{% block content %}
+<h1>{{ t('Platform statistics') }}</h1><p>{{ t('Counts reflect simulated campus activity. Utilization includes completed rides only.') }}</p>
+<div class="grid two">
+  <section class="card"><h2>{{ t('Marketplace categories') }}</h2><table><tr><th>{{ t('Category') }}</th><th>{{ t('Sales') }}</th><th>{{ t('Amount') }}</th></tr>{% for c in categories %}<tr><td>{{ t(c.category_name) }}</td><td>{{ c.sales }}</td><td>¥{{ c.amount }}</td></tr>{% endfor %}</table></section>
+  <section class="card"><h2>{{ t('Popular routes') }}</h2><table><tr><th>{{ t('Route') }}</th><th>{{ t('Rides') }}</th><th>{{ t('Bookings') }}</th></tr>{% for r in routes %}<tr><td>{{ t(r.origin) }} → {{ t(r.destination) }}</td><td>{{ r.rides }}</td><td>{{ r.bookings }}</td></tr>{% endfor %}</table></section>
+  <section class="card"><h2>{{ t('Departure hours') }}</h2><table><tr><th>{{ t('Hour') }}</th><th>{{ t('Bookings') }}</th></tr>{% for p in peaks %}<tr><td>{{ p.hour }}:00</td><td>{{ p.bookings }}</td></tr>{% endfor %}</table></section>
+  <section class="card"><h2>{{ t('Completed ride utilization') }}</h2><strong class="price">{{ utilization.pct }}%</strong><p>{{ t('Calculated from booked seats in completed rides.') }}</p></section>
+</div>
+{% endblock %}

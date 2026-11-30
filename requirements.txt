@@ -1,0 +1,6 @@
+Flask>=3.0,<4
+PyMySQL>=1.1,<2
+python-dotenv>=1.0,<2
+Faker>=30,<40
+pytest>=8,<9
+Pillow>=11,<13

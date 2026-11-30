@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Register') }} · CampusConnect{% endblock %}
+{% block content %}
+<div class="narrow"><h1>{{ t('Create an account') }}</h1>
+  <form method="post" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('Name') }}<input name="username" minlength="2" maxlength="60" required></label>
+    <label>{{ t('Email') }}<input type="email" name="email" required></label>
+    <label>{{ t('Password (8+ characters)') }}<input type="password" name="password" minlength="8" required></label>
+    <label>{{ t('Dormitory (optional)') }}<select name="dormitory_id"><option value="">{{ t('None') }}</option>{% for d in dorms %}<option value="{{ d.location_id }}">{{ t(d.location_name) }}</option>{% endfor %}</select></label>
+    <button type="submit">{{ t('Register') }}</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Log in') }} · CampusConnect{% endblock %}
+{% block content %}
+<div class="narrow"><h1>{{ t('Log in') }}</h1>
+  <form method="post" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('Email') }}<input type="email" name="email" required></label>
+    <label>{{ t('Password') }}<input type="password" name="password" required></label>
+    <button type="submit">{{ t('Log in') }}</button>
+  </form>
+</div>
+{% endblock %}

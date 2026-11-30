@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hub-intro" aria-labelledby="hub-title">
+  <p class="hub-kicker">CAMPUSCONNECT / {{ t('Platform directory') }}</p>
+  <div class="hub-heading"><h1 id="hub-title">{{ t('Choose a platform') }}</h1><span class="hub-count">2 {{ t('apps') }}</span></div>
+  <p class="hub-subtitle">{{ t('Select a service to explore campus life.') }}</p>
+</section>
+<section class="app-directory" aria-label="{{ t('Platform directory') }}">
+  <a class="app-tile market-tile" href="{{ url_for('market.index') }}">
+    <span class="app-icon market-icon" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17h32l-3 24H11L8 17Z"/><path d="M16 19v-7a8 8 0 0 1 16 0v7"/><path d="M18 28h12"/></svg>
+    </span>
+    <span class="app-name">{{ t('Secondhand marketplace') }}</span>
+    <span class="app-description">{{ t('Trade used books, electronics and everyday items with students.') }}</span>
+    <span class="app-stat">{{ product_count }} {{ t('available listings') }}</span>
+    <span class="app-enter">{{ t('Open app') }} <span aria-hidden="true">↗</span></span>
+  </a>
+  <a class="app-tile ride-tile" href="{{ url_for('rides.index') }}">
+    <span class="app-icon ride-icon" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 30 4-13a5 5 0 0 1 5-4h10a5 5 0 0 1 5 4l4 13"/><path d="M8 30h32v8H8z"/><path d="M13 38v4m22-4v4M14 25h20"/><circle cx="15" cy="33" r="1" fill="currentColor"/><circle cx="33" cy="33" r="1" fill="currentColor"/></svg>
+    </span>
+    <span class="app-name">{{ t('Ride sharing') }}</span>
+    <span class="app-description">{{ t('Find or offer seats between campus and nearby stops.') }}</span>
+    <span class="app-stat">{{ ride_count }} {{ t('rides coming up') }}</span>
+    <span class="app-enter">{{ t('Open app') }} <span aria-hidden="true">↗</span></span>
+  </a>
+</section>
+{% endblock %}

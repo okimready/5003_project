@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Item') }} · CampusConnect{% endblock %}
+{% block content %}
+<div class="narrow"><h1>{{ t('Edit item') if product else t('Post an item') }}</h1>
+  <form method="post" enctype="multipart/form-data" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('Title') }}<input name="title" minlength="3" maxlength="150" required value="{{ product.title if product else '' }}"></label>
+    <label>{{ t('Category') }}<select name="category_id" required>{% for c in categories %}<option value="{{ c.category_id }}" {% if product and product.category_id == c.category_id %}selected{% endif %}>{{ t(c.category_name) }}</option>{% endfor %}</select></label>
+    <label>{{ t('Price (¥)') }}<input type="number" name="price" min="0.01" step="0.01" required value="{{ product.price if product else '' }}"></label>
+    <label>{{ t('Description') }}<textarea name="description" rows="5">{{ product.description if product else '' }}</textarea></label>
+    <label>{{ t('Photos (up to 4)') }}<input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <p class="form-hint">{{ t('JPEG, PNG or WebP. Each photo up to 5 MB.') }}</p>
+    <button>{{ t('Save item') }}</button>
+  </form>
+  {% if images %}
+  <section class="card existing-photos"><h2>{{ t('Current photos') }}</h2><div class="photo-grid">
+    {% for image in images %}<div class="photo-manage"><img src="{{ url_for('static',filename='uploads/' ~ image.filename) }}" alt="{{ product.title }}"><form method="post" action="{{ url_for('market.delete_image',product_id=product.product_id,image_id=image.image_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="danger-button">{{ t('Delete photo') }}</button></form></div>{% endfor %}
+  </div></section>
+  {% endif %}
+</div>
+{% endblock %}

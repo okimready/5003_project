@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Marketplace') }} · CampusConnect{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">{{ t('Student marketplace') }}</p><h1>{{ t('Secondhand items') }}</h1></div><a class="button" href="{{ url_for('market.create') }}">{{ t('Post an item') }}</a></div>
+<form method="get" class="card filters">
+  <label>{{ t('Keyword') }}<input name="q" value="{{ request.args.get('q','') }}" placeholder="{{ t('Textbook, laptop...') }}"></label>
+  <label>{{ t('Category') }}<select name="category"><option value="">{{ t('All') }}</option>{% for c in categories %}<option value="{{ c.category_id }}" {% if request.args.get('category') == c.category_id|string %}selected{% endif %}>{{ t(c.category_name) }}</option>{% endfor %}</select></label>
+  <label>{{ t('Max price') }}<input type="number" min="0" step="0.01" name="max_price" value="{{ request.args.get('max_price','') }}"></label>
+  <button>{{ t('Search') }}</button>
+</form>
+<div class="grid three">{% for p in products %}<a class="card item product-card" href="{{ url_for('market.detail',product_id=p.product_id) }}">{% if p.cover_image %}<img class="product-cover" src="{{ url_for('static',filename='uploads/' ~ p.cover_image) }}" alt="{{ p.title }}">{% else %}<div class="product-cover product-placeholder" aria-hidden="true">▧</div>{% endif %}<span class="tag">{{ t(p.category_name) }}</span><h2>{{ p.title }}</h2><p>{{ p.seller }}</p><strong>¥{{ p.price }}</strong></a>{% else %}<p>{{ t('No items match your search.') }}</p>{% endfor %}</div>
+{% endblock %}

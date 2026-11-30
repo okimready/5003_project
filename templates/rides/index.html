@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Rides') }} · CampusConnect{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">{{ t('Fixed location ride sharing') }}</p><h1>{{ t('Upcoming rides') }}</h1></div><a class="button" href="{{ url_for('rides.create') }}">{{ t('Offer a ride') }}</a></div>
+<form method="get" class="card filters">
+  <label>{{ t('From') }}<select name="origin"><option value="">{{ t('Any') }}</option>{% for l in locations %}<option value="{{ l.location_id }}" {% if request.args.get('origin') == l.location_id|string %}selected{% endif %}>{{ t(l.location_name) }}</option>{% endfor %}</select></label>
+  <label>{{ t('To') }}<select name="destination"><option value="">{{ t('Any') }}</option>{% for l in locations %}<option value="{{ l.location_id }}" {% if request.args.get('destination') == l.location_id|string %}selected{% endif %}>{{ t(l.location_name) }}</option>{% endfor %}</select></label>
+  <label>{{ t('Date') }}<input type="date" name="date" value="{{ request.args.get('date','') }}"></label>
+  <button>{{ t('Search') }}</button>
+</form>
+<div class="grid two">{% for r in rides %}<a class="card item" href="{{ url_for('rides.detail',ride_id=r.ride_id) }}"><span class="tag">{{ r.available_seats }} {{ t('seats left') }}</span><h2>{{ t(r.origin) }} → {{ t(r.destination) }}</h2><p>{{ r.departure_time }} · {{ t('Initiator') }}: {{ r.initiator }}</p><strong>¥{{ r.price_per_seat }} / {{ t('seat') }}</strong></a>{% else %}<p>{{ t('No upcoming rides match your search.') }}</p>{% endfor %}</div>
+{% endblock %}

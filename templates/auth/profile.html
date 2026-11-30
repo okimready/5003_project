@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('My profile') }} · CampusConnect{% endblock %}
+{% block content %}
+<h1>{{ t('My profile') }}</h1>
+<div class="grid two">
+  <section class="card"><h2>{{ user.username }}</h2><p>{{ user.email }}</p>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>{{ t('Name') }}<input name="username" minlength="2" maxlength="60" required value="{{ user.username }}"></label>
+      <label>{{ t('Dormitory') }}<select name="dormitory_id"><option value="">{{ t('None') }}</option>{% for d in dorms %}<option value="{{ d.location_id }}" {% if user.dormitory_id == d.location_id %}selected{% endif %}>{{ t(d.location_name) }}</option>{% endfor %}</select></label>
+      <button>{{ t('Save') }}</button>
+    </form>
+  </section>
+  <section class="card"><h2>{{ t('My items') }}</h2><ul>{% for p in products %}<li><a href="{{ url_for('market.detail',product_id=p.product_id) }}">{{ p.title }}</a> · {{ t(p.status) }}</li>{% else %}<li>{{ t('No items yet.') }}</li>{% endfor %}</ul><a href="{{ url_for('market.create') }}">{{ t('Post an item') }} →</a></section>
+  <section class="card"><h2>{{ t('Purchases') }}</h2><ul>{% for p in purchases %}<li><a href="{{ url_for('market.detail',product_id=p.product_id) }}">{{ p.title }}</a> · ¥{{ p.transaction_price }} · {{ t('Seller') }}: {{ p.seller_name }} · {{ p.created_at }}</li>{% else %}<li>{{ t('No purchases yet.') }}</li>{% endfor %}</ul></section>
+  <section class="card"><h2>{{ t('Sales') }}</h2><ul>{% for sale in sales %}<li><a href="{{ url_for('market.detail',product_id=sale.product_id) }}">{{ sale.title }}</a> · ¥{{ sale.transaction_price }} · {{ t('Buyer') }}: {{ sale.buyer_name }} · {{ sale.created_at }}</li>{% else %}<li>{{ t('No sales yet.') }}</li>{% endfor %}</ul></section>
+  <section class="card"><h2>{{ t('Ride bookings') }}</h2><ul>{% for b in bookings %}<li>{{ t(b.origin) }} → {{ t(b.destination) }} · {{ b.departure_time }} · {{ t(b.status) }}</li>{% else %}<li>{{ t('No bookings yet.') }}</li>{% endfor %}</ul></section>
+  <section class="card"><h2>{{ t('Rides I offered') }}</h2><ul>{% for r in offered %}<li><a href="{{ url_for('rides.detail',ride_id=r.ride_id) }}">{{ t(r.origin) }} → {{ t(r.destination) }}</a> · {{ r.departure_time }} · {{ t(r.status) }}</li>{% else %}<li>{{ t('No rides yet.') }}</li>{% endfor %}</ul></section>
+  <section class="card"><h2>{{ t('Messages') }}</h2><p>{{ conversations }} {{ t('conversations') }}</p><a href="{{ url_for('messages.inbox') }}">{{ t('Open inbox') }} →</a></section>
+</div>
+{% endblock %}
