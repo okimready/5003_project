@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Manage accounts') }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.home') }}">← {{ t('Administration') }}</a>
+<div class="heading"><h1>{{ t('Manage accounts') }}</h1></div>
+<p>{{ t('Only the chief administrator can edit accounts and appoint moderators. Passwords are never displayed.') }}</p>
+<form method="get" class="filters card admin-search"><label>{{ t('Search accounts') }}<input name="q" value="{{ query }}" placeholder="{{ t('Name or email') }}"></label><button>{{ t('Search') }}</button></form>
+<section class="card table-wrap"><table><thead><tr><th>ID</th><th>{{ t('Name') }}</th><th>{{ t('Email') }}</th><th>{{ t('Role') }}</th><th>{{ t('Dormitory') }}</th><th>{{ t('Created') }}</th><th></th></tr></thead><tbody>
+{% for user in users %}<tr><td>{{ user.user_id }}</td><td>{{ user.username }}</td><td>{{ user.email }}</td><td>{{ t(user.role) }}</td><td>{{ t(user.dormitory) if user.dormitory else '—' }}</td><td>{{ user.created_at }}</td><td><a href="{{ url_for('admin.edit_user',user_id=user.user_id) }}">{{ t('Edit') }}</a></td></tr>
+{% else %}<tr><td colspan="7">{{ t('No accounts found.') }}</td></tr>{% endfor %}
+</tbody></table></section>
+<nav class="pagination" aria-label="{{ t('Account pages') }}"><span>{{ total }} {{ t('Accounts') }} · {{ t('Page') }} {{ page }} / {{ pages }}</span>{% if page > 1 %}<a class="button secondary" href="{{ url_for('admin.users',q=query,page=page-1) }}">← {{ t('Previous') }}</a>{% endif %}{% if page < pages %}<a class="button secondary" href="{{ url_for('admin.users',q=query,page=page+1) }}">{{ t('Next') }} →</a>{% endif %}</nav>
+{% endblock %}

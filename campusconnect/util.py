@@ -18,6 +18,22 @@ def login_required(view):
     return wrapped
 
 
+def role_required(*allowed_roles):
+    """Read the current role from MySQL so demotions take effect immediately."""
+    def decorate(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not session.get("user_id"):
+                return redirect(url_for("auth.login"))
+            from .db import one
+            user = one("SELECT role FROM users WHERE user_id=%s", (session["user_id"],))
+            if not user or user["role"] not in allowed_roles:
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapped
+    return decorate
+
+
 def positive_money(value):
     try:
         number = Decimal(str(value))

@@ -16,6 +16,9 @@ QUERIES = {
     "ride_route": ("SELECT ride_id,departure_time FROM rides WHERE origin_id=%s AND destination_id=%s AND status='open' AND departure_time >= NOW() ORDER BY departure_time LIMIT 50", (1, 3)),
     "buyer_history": ("SELECT order_id,transaction_price FROM orders WHERE buyer_id=%s ORDER BY created_at DESC LIMIT 50", (1,)),
     "category_sales": ("SELECT category_id,COUNT(*) FROM products GROUP BY category_id", ()),
+    "compound_item_search": ("SELECT product_id,title,price FROM products WHERE status='available' AND category_id=%s AND item_condition=%s AND pickup_location_id=%s AND price BETWEEN %s AND %s ORDER BY price LIMIT 50", (1, "like_new", 1, 0, 200)),
+    "seller_credit_view": ("SELECT seller_id,completed_sales,avg_rating,refund_rate FROM v_seller_credit WHERE seller_id=%s", (1,)),
+    "category_trend_view": ("SELECT category_name,listings_7d,sales_7d FROM v_category_trend ORDER BY sales_7d DESC LIMIT 10", ()),
 }
 
 

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Edit account') }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.users') }}">← {{ t('Manage accounts') }}</a>
+<section class="card narrow"><h1>{{ t('Edit account') }} #{{ target.user_id }}</h1>
+  <form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('Name') }}<input name="username" minlength="2" maxlength="60" required value="{{ target.username }}"></label>
+    <label>{{ t('Email') }}<input type="email" name="email" maxlength="255" required value="{{ target.email }}"></label>
+    <label>{{ t('Dormitory') }}<select name="dormitory_id"><option value="">{{ t('None') }}</option>{% for dorm in dorms %}<option value="{{ dorm.location_id }}" {% if target.dormitory_id == dorm.location_id %}selected{% endif %}>{{ t(dorm.location_name) }}</option>{% endfor %}</select></label>
+    <label>{{ t('Role') }}<select name="role" {% if target.role == 'admin' %}disabled{% endif %}><option value="user" {% if target.role == 'user' %}selected{% endif %}>{{ t('user') }}</option><option value="moderator" {% if target.role == 'moderator' %}selected{% endif %}>{{ t('moderator') }}</option>{% if target.role == 'admin' %}<option value="admin" selected>{{ t('admin') }}</option>{% endif %}</select></label>
+    <label>{{ t('New password (optional)') }}<input type="password" name="new_password" minlength="12" autocomplete="new-password"></label>
+    <p class="form-hint">{{ t('Leave blank to keep the current password. Use at least 12 characters to reset it.') }}</p>
+    <button>{{ t('Save account') }}</button>
+  </form>
+</section>
+{% endblock %}

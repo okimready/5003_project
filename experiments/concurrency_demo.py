@@ -7,7 +7,7 @@ from threading import Barrier
 
 from campusconnect import create_app
 from campusconnect.db import all_rows, execute, one
-from campusconnect.marketplace import purchase_product
+from campusconnect.marketplace import request_purchase
 from campusconnect.rides import book_ride
 
 
@@ -38,13 +38,13 @@ def main():
         with ThreadPoolExecutor(max_workers=2) as pool:
             return list(pool.map(attempt, (buyer_a, buyer_b)))
 
-    purchases = race(lambda user_id: purchase_product(product_id, user_id))
+    purchases = race(lambda user_id: request_purchase(product_id, user_id))
     bookings = race(lambda user_id: book_ride(ride_id, user_id))
     with app.app_context():
         product = one("SELECT p.status,COUNT(o.order_id) AS orders FROM products p LEFT JOIN orders o ON o.product_id=p.product_id WHERE p.product_id=%s GROUP BY p.product_id,p.status", (product_id,))
         ride = one("SELECT r.available_seats,r.total_seats,COUNT(b.booking_id) AS active_bookings FROM rides r LEFT JOIN ride_bookings b ON b.ride_id=r.ride_id AND b.status='active' WHERE r.ride_id=%s GROUP BY r.ride_id,r.available_seats,r.total_seats", (ride_id,))
     assert sum(p["outcome"] == "success" for p in purchases) == 1, purchases
-    assert product == {"status": "sold", "orders": 1}, product
+    assert product == {"status": "reserved", "orders": 1}, product
     assert sum(b["outcome"] == "success" for b in bookings) == 1, bookings
     assert ride == {"available_seats": 0, "total_seats": 1, "active_bookings": 1}, ride
     result = {"product_id": product_id, "purchase_attempts": purchases, "product_final": product,

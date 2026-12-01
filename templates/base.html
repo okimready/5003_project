@@ -16,12 +16,19 @@
     {% endif %}
     <a class="brand" href="{{ url_for('dashboard.home') }}">CampusConnect</a>
     <span class="spacer"></span>
+    {% if session.user_id %}
+      <a class="notification-link" href="{{ url_for('messages.inbox') }}" data-unread-url="{{ url_for('messages.unread_count') }}" data-unread-label="{{ t('Unread messages') }}" aria-label="{{ t('Messages') }}" title="{{ t('Messages') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>
+        <span class="notification-badge" hidden></span>
+      </a>
+    {% endif %}
     <form method="post" action="{{ url_for('change_language') }}" class="language-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="next" value="{{ request.full_path }}">
       <button class="language-button" type="submit" name="lang" value="{{ 'zh' if lang == 'en' else 'en' }}" aria-label="{{ t('Switch language') }}">{{ '中文' if lang == 'en' else 'English' }}</button>
     </form>
     {% if session.user_id %}
+      {% if session.role in ['moderator','admin'] %}<a href="{{ url_for('admin.home') }}">{{ t('Administration') }}</a>{% endif %}
       <a href="{{ url_for('auth.profile') }}">{{ session.username }}</a>
       <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link" type="submit">{{ t('Log out') }}</button></form>
     {% else %}
@@ -34,4 +41,5 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="container">CampusConnect · {{ t('Database Systems course project') }} <a class="footer-stat" href="{{ url_for('dashboard.stats') }}">{{ t('Statistics') }}</a></footer>
+<script src="{{ url_for('static',filename='notifications.js') }}" defer></script>
 </body></html>

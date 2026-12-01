@@ -33,8 +33,8 @@ def main():
             run_sql(cur, ROOT / "database" / "seed.sql")
             cur.execute("CREATE USER IF NOT EXISTS 'campusconnect'@'localhost' IDENTIFIED BY %s", (app_password,))
             cur.execute("CREATE USER IF NOT EXISTS 'campusconnect'@'127.0.0.1' IDENTIFIED BY %s", (app_password,))
-            cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON campusconnect.* TO 'campusconnect'@'localhost'")
-            cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON campusconnect.* TO 'campusconnect'@'127.0.0.1'")
+            cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE,SHOW VIEW ON campusconnect.* TO 'campusconnect'@'localhost'")
+            cur.execute("GRANT SELECT,INSERT,UPDATE,DELETE,SHOW VIEW ON campusconnect.* TO 'campusconnect'@'127.0.0.1'")
             env_path = ROOT / ".env"
             existing = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
             settings = dict(line.split("=", 1) for line in existing.splitlines() if "=" in line)

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'market/_order_actions.html' import actions with context %}
 {% block title %}{{ product.title }} · CampusConnect{% endblock %}
 {% block content %}
 <a href="{{ url_for('market.index') }}">← {{ t('Marketplace') }}</a>
@@ -6,13 +7,18 @@
   {% if images %}<div class="product-gallery">{% for image in images %}<img src="{{ url_for('static',filename='uploads/' ~ image.filename) }}" alt="{{ product.title }} · {{ loop.index }}" {% if loop.first %}class="primary-photo"{% endif %}>{% endfor %}</div>{% else %}<div class="product-gallery-empty">{{ t('No photos yet.') }}</div>{% endif %}
   <span class="tag">{{ t(product.category_name) }}</span><h1>{{ product.title }}</h1>
   <p>{{ t('Seller') }}: {{ product.seller }} · {{ t('Status') }}: {{ t(product.status) }}</p>
+  {% if seller_credit %}<p class="seller-credit">{{ t('Seller history') }}: {{ seller_credit.completed_sales }} {{ t('completed trades') }} · {{ t('Average rating') }}: {{ seller_credit.avg_rating if seller_credit.avg_rating is not none else '—' }}/5 · {{ t('Refund rate') }}: {{ seller_credit.refund_rate }}%</p>{% endif %}
+  <p>{{ t('Condition') }}: {{ t(product.item_condition) }}{% if product.pickup_location %} · {{ t('Pickup location') }}: {{ t(product.pickup_location) }}{% endif %}</p>
   <strong class="price">¥{{ product.price }}</strong><p>{{ product.description or t('No description.') }}</p>
   {% if session.user_id == product.seller_id and product.status == 'available' %}
   <div class="actions"><a class="button secondary" href="{{ url_for('market.edit',product_id=product.product_id) }}">{{ t('Edit') }}</a><form method="post" action="{{ url_for('market.remove',product_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-button">{{ t('Remove') }}</button></form></div>
   {% elif session.user_id and product.status == 'available' %}
-  <div class="actions"><form method="post" action="{{ url_for('market.buy',product_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Buy (simulated)') }}</button></form><form method="post" action="{{ url_for('messages.start',subject_type='product',subject_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary">{{ t('Chat with seller') }}</button></form></div>
+  <p class="form-hint">{{ t('Request the item first. After the seller accepts, pay with demo credits; confirm receipt after handover.') }}</p>
+  <div class="actions"><form method="post" action="{{ url_for('market.buy',product_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Request purchase') }}</button></form><form method="post" action="{{ url_for('messages.start',subject_type='product',subject_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary">{{ t('Chat with seller') }}</button></form></div>
   {% elif not session.user_id and product.status == 'available' %}<a class="button secondary" href="{{ url_for('auth.login') }}">{{ t('Log in to chat') }}</a>
-  {% elif session.user_id and product.status == 'sold' and (session.user_id == product.seller_id or session.user_id == product.buyer_id) %}
+  {% elif session.user_id and product.status in ['reserved','sold'] and (session.user_id == product.seller_id or session.user_id == product.buyer_id) %}
+  <p>{{ t('Order status') }}: <span class="tag">{{ t(product.order_status) }}</span></p>
+  {{ actions(product.order_id,product.order_status,session.user_id == product.buyer_id,session.user_id == product.seller_id,csrf_token) }}
   <form method="post" action="{{ url_for('messages.start',subject_type='product',subject_id=product.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="secondary">{{ t('Chat with buyer') if session.user_id == product.seller_id else t('Chat with seller') }}</button></form>
   {% endif %}
 </article>

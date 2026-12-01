@@ -62,10 +62,16 @@ def create_app(test_config=None):
     from .rides import bp as rides_bp
     from .dashboard import bp as dashboard_bp
     from .messages import bp as messages_bp
+    from .orders import bp as orders_bp
+    from .admin import bp as admin_bp
+    from .wallet import bp as wallet_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(market_bp)
     app.register_blueprint(rides_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(messages_bp)
+    app.register_blueprint(orders_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(wallet_bp)
     return app

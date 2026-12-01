@@ -7,6 +7,22 @@ from .util import login_required
 bp = Blueprint("messages", __name__, url_prefix="/messages")
 
 
+def unread_count_for_user(user_id):
+    row = one("SELECT COUNT(*) AS n FROM conversation_messages m "
+              "JOIN conversations c ON c.conversation_id=m.conversation_id "
+              "WHERE (c.starter_id=%s OR c.owner_id=%s) AND m.sender_id<>%s AND m.read_at IS NULL",
+              (user_id, user_id, user_id))
+    return row["n"]
+
+
+@bp.get("/unread-count")
+@login_required
+def unread_count():
+    response = jsonify({"unread": unread_count_for_user(session["user_id"])})
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def conversation_for_user(conversation_id):
     conversation = one(
         "SELECT c.*,starter.username AS starter_name,owner.username AS owner_name,"
@@ -38,7 +54,10 @@ def inbox():
         "SELECT c.conversation_id,c.subject_type,c.subject_id,c.starter_id,c.owner_id,c.created_at,"
         "starter.username AS starter_name,owner.username AS owner_name,"
         "p.title AS product_title,lo.location_name AS origin,ld.location_name AS destination,"
-        "(SELECT m.body FROM conversation_messages m WHERE m.conversation_id=c.conversation_id ORDER BY m.message_id DESC LIMIT 1) AS latest_message "
+        "(SELECT m.body FROM conversation_messages m WHERE m.conversation_id=c.conversation_id ORDER BY m.message_id DESC LIMIT 1) AS latest_message,"
+        "(SELECT COUNT(*) FROM conversation_messages m WHERE m.conversation_id=c.conversation_id "
+        "AND m.sender_id<>%s AND m.read_at IS NULL) AS unread_count,"
+        "(SELECT MAX(m.message_id) FROM conversation_messages m WHERE m.conversation_id=c.conversation_id) AS last_message_id "
         "FROM conversations c "
         "JOIN users starter ON starter.user_id=c.starter_id "
         "JOIN users owner ON owner.user_id=c.owner_id "
@@ -46,8 +65,9 @@ def inbox():
         "LEFT JOIN rides r ON c.subject_type='ride' AND r.ride_id=c.subject_id "
         "LEFT JOIN locations lo ON lo.location_id=r.origin_id "
         "LEFT JOIN locations ld ON ld.location_id=r.destination_id "
-        "WHERE c.starter_id=%s OR c.owner_id=%s ORDER BY c.created_at DESC LIMIT 100",
-        (session["user_id"], session["user_id"]),
+        "WHERE c.starter_id=%s OR c.owner_id=%s "
+        "ORDER BY unread_count DESC,COALESCE(last_message_id,0) DESC,c.created_at DESC LIMIT 100",
+        (session["user_id"], session["user_id"], session["user_id"]),
     )
     for row in rows:
         row["partner_name"] = row["owner_name"] if session["user_id"] == row["starter_id"] else row["starter_name"]
@@ -69,8 +89,8 @@ def start(subject_type, subject_id):
                 if subject["owner_id"] == session["user_id"]:
                     abort(403)
                 starter_id = session["user_id"]
-            elif subject["status"] == "sold":
-                cur.execute("SELECT buyer_id FROM orders WHERE product_id=%s", (subject_id,))
+            elif subject["status"] in {"reserved", "sold"}:
+                cur.execute("SELECT buyer_id FROM orders WHERE active_product_id=%s", (subject_id,))
                 order = cur.fetchone()
                 if not order or session["user_id"] not in {subject["owner_id"], order["buyer_id"]}:
                     abort(403)
@@ -117,6 +137,9 @@ def thread(conversation_id):
         "WHERE m.conversation_id=%s ORDER BY m.message_id DESC LIMIT 200", (conversation_id,)
     ))
     recent.reverse()
+    execute("UPDATE conversation_messages SET read_at=NOW() "
+            "WHERE conversation_id=%s AND sender_id<>%s AND read_at IS NULL",
+            (conversation_id, session["user_id"]))
     return render_template("messages/thread.html", conversation=conversation, messages=recent,
                            last_id=recent[-1]["message_id"] if recent else 0)
 
@@ -132,6 +155,10 @@ def poll(conversation_id):
         "WHERE m.conversation_id=%s AND m.message_id>%s ORDER BY m.message_id LIMIT 100",
         (conversation_id, after),
     )
+    if rows and any(row["sender_id"] != session["user_id"] for row in rows):
+        execute("UPDATE conversation_messages SET read_at=NOW() "
+                "WHERE conversation_id=%s AND sender_id<>%s AND read_at IS NULL AND message_id<=%s",
+                (conversation_id, session["user_id"], rows[-1]["message_id"]))
     return jsonify([{"id": row["message_id"], "sender_id": row["sender_id"],
                      "sender": row["sender_name"], "body": row["body"],
                      "time": row["created_at"].strftime("%Y-%m-%d %H:%M")} for row in rows])

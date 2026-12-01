@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Manage categories') }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.home') }}">← {{ t('Administration') }}</a>
+<h1>{{ t('Manage categories') }}</h1>
+<p>{{ t('Archived categories remain on existing products but cannot be selected for new listings.') }}</p>
+<form method="post" action="{{ url_for('admin.add_category') }}" class="filters card admin-search"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ t('New category') }}<input name="name" maxlength="80" required></label><button>{{ t('Add category') }}</button></form>
+<div class="admin-category-list">{% for category in categories %}
+  <section class="card admin-category-row"><div><strong>{{ category.category_name }}</strong><p>{{ category.product_count }} {{ t('products') }} · {{ t('active') if category.is_active else t('archived') }}</p></div>
+    <form method="post" action="{{ url_for('admin.rename_category',category_id=category.category_id) }}" class="inline-edit"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="name" value="{{ category.category_name }}" maxlength="80" aria-label="{{ t('Category name') }}" required><button class="secondary">{{ t('Rename') }}</button></form>
+    <form method="post" action="{{ url_for('admin.toggle_category',category_id=category.category_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="{{ 'danger-button' if category.is_active else 'secondary' }}">{{ t('Archive') if category.is_active else t('Restore') }}</button></form>
+  </section>
+{% endfor %}</div>
+{% endblock %}

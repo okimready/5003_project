@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'market/_order_actions.html' import actions with context %}
 {% block title %}{{ t('My profile') }} · CampusConnect{% endblock %}
 {% block content %}
 <h1>{{ t('My profile') }}</h1>
@@ -12,10 +13,12 @@
     </form>
   </section>
   <section class="card"><h2>{{ t('My items') }}</h2><ul>{% for p in products %}<li><a href="{{ url_for('market.detail',product_id=p.product_id) }}">{{ p.title }}</a> · {{ t(p.status) }}</li>{% else %}<li>{{ t('No items yet.') }}</li>{% endfor %}</ul><a href="{{ url_for('market.create') }}">{{ t('Post an item') }} →</a></section>
-  <section class="card"><h2>{{ t('Purchases') }}</h2><ul>{% for p in purchases %}<li><a href="{{ url_for('market.detail',product_id=p.product_id) }}">{{ p.title }}</a> · ¥{{ p.transaction_price }} · {{ t('Seller') }}: {{ p.seller_name }} · {{ p.created_at }}</li>{% else %}<li>{{ t('No purchases yet.') }}</li>{% endfor %}</ul></section>
-  <section class="card"><h2>{{ t('Sales') }}</h2><ul>{% for sale in sales %}<li><a href="{{ url_for('market.detail',product_id=sale.product_id) }}">{{ sale.title }}</a> · ¥{{ sale.transaction_price }} · {{ t('Buyer') }}: {{ sale.buyer_name }} · {{ sale.created_at }}</li>{% else %}<li>{{ t('No sales yet.') }}</li>{% endfor %}</ul></section>
+  <section class="card"><h2>{{ t('Purchases') }}</h2><ul class="order-list">{% for p in purchases %}<li><a href="{{ url_for('market.detail',product_id=p.product_id) }}">{{ p.title }}</a> · ¥{{ p.transaction_price }} · {{ t('Seller') }}: {{ p.seller_name }} · {{ p.created_at }} <span class="tag">{{ t(p.status) }}</span>{{ actions(p.order_id,p.status,true,false,csrf_token) }}</li>{% else %}<li>{{ t('No purchases yet.') }}</li>{% endfor %}</ul></section>
+  <section class="card"><h2>{{ t('Sales') }}</h2><ul class="order-list">{% for sale in sales %}<li><a href="{{ url_for('market.detail',product_id=sale.product_id) }}">{{ sale.title }}</a> · ¥{{ sale.transaction_price }} · {{ t('Buyer') }}: {{ sale.buyer_name }} · {{ sale.created_at }} <span class="tag">{{ t(sale.status) }}</span>{{ actions(sale.order_id,sale.status,false,true,csrf_token) }}</li>{% else %}<li>{{ t('No sales yet.') }}</li>{% endfor %}</ul></section>
   <section class="card"><h2>{{ t('Ride bookings') }}</h2><ul>{% for b in bookings %}<li>{{ t(b.origin) }} → {{ t(b.destination) }} · {{ b.departure_time }} · {{ t(b.status) }}</li>{% else %}<li>{{ t('No bookings yet.') }}</li>{% endfor %}</ul></section>
   <section class="card"><h2>{{ t('Rides I offered') }}</h2><ul>{% for r in offered %}<li><a href="{{ url_for('rides.detail',ride_id=r.ride_id) }}">{{ t(r.origin) }} → {{ t(r.destination) }}</a> · {{ r.departure_time }} · {{ t(r.status) }}</li>{% else %}<li>{{ t('No rides yet.') }}</li>{% endfor %}</ul></section>
   <section class="card"><h2>{{ t('Messages') }}</h2><p>{{ conversations }} {{ t('conversations') }}</p><a href="{{ url_for('messages.inbox') }}">{{ t('Open inbox') }} →</a></section>
+  <section class="card"><h2>{{ t('Demo wallet') }}</h2><p>{{ t('Virtual credits for course demonstrations only.') }}</p><a class="button secondary" href="{{ url_for('wallet.index') }}">{{ t('Open demo wallet') }}</a></section>
+  {% if user.role in ['moderator','admin'] %}<section class="card"><h2>{{ t('Administration') }}</h2><a class="button secondary" href="{{ url_for('admin.home') }}">{{ t('Open administration') }}</a></section>{% endif %}
 </div>
 {% endblock %}

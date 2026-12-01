@@ -6,8 +6,9 @@
 <p>{{ t('Your private conversations about items and rides.') }}</p>
 <div class="conversation-list">
   {% for conversation in conversations %}
-  <a class="card conversation-card" href="{{ url_for('messages.thread',conversation_id=conversation.conversation_id) }}">
+  <a class="card conversation-card {{ 'has-unread' if conversation.unread_count else '' }}" href="{{ url_for('messages.thread',conversation_id=conversation.conversation_id) }}">
     <span class="tag">{{ t('Item') if conversation.subject_type == 'product' else t('Ride') }}</span>
+    {% if conversation.unread_count %}<span class="inbox-unread">{{ conversation.unread_count if conversation.unread_count < 100 else '99+' }} {{ t('unread') }}</span>{% endif %}
     <h2>{% if conversation.subject_type == 'product' %}{{ conversation.product_title }}{% else %}{{ t(conversation.origin) }} → {{ t(conversation.destination) }}{% endif %}</h2>
     <p>{{ t('Chatting with') }} {{ conversation.partner_name }}</p>
     <p class="message-preview">{{ conversation.latest_message or t('No messages yet.') }}</p>

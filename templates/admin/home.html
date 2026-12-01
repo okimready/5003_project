@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Administration') }} · CampusConnect{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">CampusConnect / {{ t('Administration') }}</p><h1>{{ t('Administration') }}</h1></div></div>
+<div class="grid three admin-summary">
+  <section class="card"><h2>{{ counts.users_count }}</h2><p>{{ t('Accounts') }}</p></section>
+  <section class="card"><h2>{{ counts.product_count }}</h2><p>{{ t('Available products') }}</p></section>
+  <section class="card"><h2>{{ counts.ride_count }}</h2><p>{{ t('Upcoming rides') }}</p></section>
+</div>
+<div class="admin-links">
+  <a class="button" href="{{ url_for('admin.listings') }}">{{ t('Manage listings') }}</a>
+  {% if session.role == 'admin' %}<a class="button secondary" href="{{ url_for('admin.users') }}">{{ t('Manage accounts') }}</a><a class="button secondary" href="{{ url_for('admin.categories') }}">{{ t('Manage categories') }}</a>{% endif %}
+</div>
+<section class="card"><h2>{{ t('Recent moderation') }}</h2>
+  <div class="table-wrap"><table><thead><tr><th>{{ t('Moderator') }}</th><th>{{ t('Target') }}</th><th>{{ t('Reason') }}</th><th>{{ t('Date') }}</th></tr></thead><tbody>
+  {% for row in recent %}<tr><td>{{ row.moderator }}</td><td>{{ t(row.action) }} · {{ t(row.target_type) }} #{{ row.target_id }}</td><td>{{ row.reason }}</td><td>{{ row.created_at }}</td></tr>
+  {% else %}<tr><td colspan="4">{{ t('No moderation actions yet.') }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

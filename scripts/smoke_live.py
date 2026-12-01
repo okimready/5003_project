@@ -45,8 +45,15 @@ def main():
     assert buyer.post(f"/market/{product_id}/buy", data={"csrf_token": csrf(buyer)}).status_code == 302
     assert other.post(f"/market/{product_id}/buy", data={"csrf_token": csrf(other)}).status_code == 302
     with app.app_context():
-        item = one("SELECT p.status,COUNT(o.order_id) AS orders FROM products p LEFT JOIN orders o ON o.product_id=p.product_id WHERE p.product_id=%s GROUP BY p.product_id,p.status", (product_id,))
-        assert item == {"status": "sold", "orders": 1}, item
+        item = one("SELECT p.status,o.order_id,o.status AS order_status FROM products p JOIN orders o ON o.active_product_id=p.product_id WHERE p.product_id=%s", (product_id,))
+        assert item["status"] == "reserved" and item["order_status"] == "requested", item
+    assert seller.post(f"/orders/{item['order_id']}/accept", data={"csrf_token": csrf(seller)}).status_code == 302
+    assert buyer.post(f"/orders/{item['order_id']}/pay", data={"csrf_token": csrf(buyer)}).status_code == 302
+    assert seller.post(f"/orders/{item['order_id']}/handoff", data={"csrf_token": csrf(seller)}).status_code == 302
+    assert buyer.post(f"/orders/{item['order_id']}/confirm", data={"csrf_token": csrf(buyer)}).status_code == 302
+    with app.app_context():
+        item = one("SELECT p.status,o.status AS order_status FROM products p JOIN orders o ON o.active_product_id=p.product_id WHERE p.product_id=%s", (product_id,))
+        assert item == {"status": "sold", "order_status": "completed"}, item
 
     response = seller.post("/rides/new", data={"csrf_token": csrf(seller), "origin_id": "1",
                                                "destination_id": "3", "departure_time": (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),

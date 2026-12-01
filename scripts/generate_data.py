@@ -55,13 +55,17 @@ def main():
             insert_many(cur, "INSERT INTO users (username,email,password_hash) VALUES (%s,%s,%s)", users)
             cur.execute("SELECT user_id FROM users ORDER BY user_id")
             user_ids = [r["user_id"] for r in cur.fetchall()]
+            insert_many(cur, "INSERT INTO wallet_accounts (user_id,available_balance) VALUES (%s,500)", [(uid,) for uid in user_ids])
+            insert_many(cur, "INSERT INTO wallet_entries (user_id,event_type,bucket,amount_delta,balance_after) VALUES (%s,'initial','available',500,500)", [(uid,) for uid in user_ids])
             products = [(random.choice(user_ids), random.choice(categories), fake.word().title() + " " + random.choice(["Textbook", "Lamp", "Laptop", "Chair"]), Decimal(random.randint(100, 20000)) / 100)
                         for _ in range(args.size)]
             insert_many(cur, "INSERT INTO products (seller_id,category_id,title,price) VALUES (%s,%s,%s,%s)", products)
             cur.execute("SELECT product_id,seller_id,price FROM products ORDER BY product_id")
             sold = random.sample(cur.fetchall(), args.size // 5)
             orders = [(p["product_id"], another_user(user_ids, p["seller_id"]), p["price"]) for p in sold]
-            insert_many(cur, "INSERT INTO orders (product_id,buyer_id,transaction_price) VALUES (%s,%s,%s)", orders)
+            insert_many(cur, "INSERT INTO orders (product_id,buyer_id,transaction_price,status,completed_at) VALUES (%s,%s,%s,'completed',NOW())", orders)
+            cur.execute("INSERT INTO order_events (order_id,actor_id,action,from_status,to_status,created_at) "
+                        "SELECT order_id,buyer_id,'legacy_import',NULL,'completed',created_at FROM orders")
             for batch in chunks([p["product_id"] for p in sold]):
                 placeholders = ",".join(["%s"] * len(batch))
                 cur.execute(f"UPDATE products SET status='sold' WHERE product_id IN ({placeholders})", batch)

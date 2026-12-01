@@ -7,6 +7,8 @@
     <label>{{ t('Title') }}<input name="title" minlength="3" maxlength="150" required value="{{ product.title if product else '' }}"></label>
     <label>{{ t('Category') }}<select name="category_id" required>{% for c in categories %}<option value="{{ c.category_id }}" {% if product and product.category_id == c.category_id %}selected{% endif %}>{{ t(c.category_name) }}</option>{% endfor %}</select></label>
     <label>{{ t('Price (¥)') }}<input type="number" name="price" min="0.01" step="0.01" required value="{{ product.price if product else '' }}"></label>
+    <label>{{ t('Condition') }}<select name="item_condition" required>{% for key in ['new','like_new','good','fair'] %}<option value="{{ key }}" {% if product and product.item_condition == key or not product and key == 'good' %}selected{% endif %}>{{ t(key) }}</option>{% endfor %}</select></label>
+    <label>{{ t('Pickup location') }}<select name="pickup_location_id"><option value="">{{ t('Not specified') }}</option>{% for location in locations %}<option value="{{ location.location_id }}" {% if product and product.pickup_location_id == location.location_id %}selected{% endif %}>{{ t(location.location_name) }}</option>{% endfor %}</select></label>
     <label>{{ t('Description') }}<textarea name="description" rows="5">{{ product.description if product else '' }}</textarea></label>
     <label>{{ t('Photos (up to 4)') }}<input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple></label>
     <p class="form-hint">{{ t('JPEG, PNG or WebP. Each photo up to 5 MB.') }}</p>

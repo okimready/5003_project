@@ -1,6 +1,6 @@
 # CampusConnect: A Campus Marketplace and Ride-Sharing Database Application
 
-> **Draft only.** Replace every `[TO FILL]` with verified information. Export the finished report as `XXXX-report.pdf` using your assigned group number or naming convention. No benchmark result or team contribution is claimed in this draft.
+> **Draft only.** Replace every `[TO FILL]` with verified information. Export the finished report as `XXXX-report.pdf` using your assigned group number or naming convention. The local benchmark values below come from recorded runs; verify their setup and add your own analysis before submission. No team contribution is claimed here.
 
 ## 1. Group Information
 
@@ -23,13 +23,16 @@ Describe cross-review and integration work as actually performed. The original f
 
 Students may need to buy or sell used books and everyday goods while coordinating travel between campus and nearby accommodation. CampusConnect addresses these two needs through one account and a relational database. The target users are enrolled students, particularly those living away from campus. The goal is a working web application that demonstrates data modelling, SQL queries, constraints, indexing and transaction correctness.
 
-The implemented scope includes simulated item purchases, up to four photos per listing, fixed-location ride publication and seat booking, private conversations linked to items or rides, histories and basic statistics. The system does not process payments, verify student identity or use live maps. It is a course prototype rather than a deployable commercial service.
+The implemented scope includes staged item purchases with virtual demo credits, up to four photos per listing, structured item search, fixed-location ride publication and seat booking, private conversations, transaction histories, administration and SQL-view statistics. The system does not process real payments or withdrawals, verify student identity or use live maps. It is a course prototype rather than a deployable commercial service.
 
 ### Requirements
 
 | User action | Main tables | Database invariant |
 | --- | --- | --- |
-| Publish and buy an item | `products`, `orders` | One product can have at most one order |
+| Request, pay, hand over or cancel an item purchase | `products`, `orders`, `order_events` | At most one active order per product; each transition has an actor and allowed source state |
+| Hold, settle or return virtual credits | `wallet_accounts`, `wallet_entries` | Wallet balances, ledger, product and order state change atomically |
+| Review a completed transaction | `order_reviews`, `orders` | One buyer rating per completed order |
+| Manage accounts, categories and listings | `users`, `categories`, `moderation_actions` | Only authorized roles may change them; moderation actions are audited |
 | Publish and book a ride | `rides`, `ride_bookings` | Available seats cannot fall below zero |
 | Cancel a booking | `rides`, `ride_bookings` | One seat is restored exactly once |
 | Search and inspect history | All domain tables | Foreign keys keep references valid |
@@ -38,7 +41,7 @@ The implemented scope includes simulated item purchases, up to four photos per l
 
 ## 4. Technical Design
 
-The application has a browser interface rendered by Flask/Jinja, Python route and service logic, and MySQL 8/InnoDB storage. `campusconnect/auth.py` handles login and profile changes; `marketplace.py` handles listings, photos and orders; `rides.py` handles rides and bookings; `messages.py` handles private conversations; `dashboard.py` supplies home counts and aggregates. `images.py` checks and converts uploads with Pillow. `db.py` opens per-request connections and provides a transaction context manager. See `docs/design.md` for the architecture and entity diagram; include rendered versions in the PDF.
+The application has a browser interface rendered by Flask/Jinja, Python route and service logic, and MySQL 8/InnoDB storage. `campusconnect/auth.py` handles login and profile changes; `marketplace.py` handles listings, photos and search; `orders.py` handles controlled order transitions; `wallet.py` handles virtual credits; `admin.py` handles accounts and moderation; `rides.py` handles rides and bookings; `messages.py` handles private conversations; `dashboard.py` reads SQL views and other aggregates. `images.py` checks uploads with Pillow. `db.py` provides per-request connections and transactions. The editable architecture figure is [`diagrams/CampusConnect_Architecture.drawio`](diagrams/CampusConnect_Architecture.drawio); export it as an image and insert it here in the PDF. The diagrams can be regenerated with `python -m scripts.build_course_diagrams`.
 
 SQL parameters are bound rather than concatenated from user input. Passwords are stored as salted hashes. Session cookies are HTTP-only and same-site; modifying forms use a session form token. Routes verify ownership before changes. Photo uploads are checked for type, size and dimensions, converted to JPEG and stored under generated names. Chat read and write routes verify both participants. These measures protect a classroom prototype, but production deployment would also require HTTPS, rate limits, verified accounts, more complete security review and UTC date handling.
 
@@ -50,7 +53,18 @@ The passenger submits a booking form. Flask verifies the session and token, star
 
 ### 5.1 ER diagram and schema
 
-The ten entities are `users`, `categories`, `products`, `orders`, `locations`, `rides`, `ride_bookings`, `product_images`, `conversations` and `conversation_messages`. A user can sell many products, buy many orders, initiate many rides and reserve many seats. A category classifies many products. One product can have zero or one order; `orders.product_id` is unique. A location can act as a dormitory, ride origin or destination. A ride can have many booking records; `(ride_id, passenger_id)` is unique. Product images belong to one product. Conversations pair an interested user with the product seller or ride initiator, and each conversation has many messages. Refer to the rendered ER diagram and `database/schema.sql` for all columns and types.
+The editable three-page ER figure is [`diagrams/CampusConnect_ER.drawio`](diagrams/CampusConnect_ER.drawio). Its first page shows all fifteen physical tables; the other pages enlarge marketplace/order and ride/chat relationships for the PDF. Figure labels use the column names in [`database/schema.sql`](../database/schema.sql). The complete model has 23 physical foreign keys and four typed, application-validated references from `conversations` and `moderation_actions` to products or rides. The two SQL views are derived outputs, not extra base tables.
+
+| Area | Tables and purpose | Important relationship / constraint |
+| --- | --- | --- |
+| Accounts and shared lookup | `users`, `locations`, `categories` | A user optionally belongs to a dormitory; categories and locations are reused by listings and routes. |
+| Second-hand market | `products`, `product_images` | Each product belongs to one seller and category; an item has up to four ordered image rows. |
+| Orders and reviews | `orders`, `order_events`, `order_reviews` | A product can have historical orders, but the generated unique `active_product_id` permits at most one active/completed order; each order has many events and at most one review. |
+| Virtual credits | `wallet_accounts`, `wallet_entries` | A user owns one account; each balance change has a signed ledger entry, optionally associated with an order. |
+| Shared rides | `rides`, `ride_bookings` | A ride has one initiating user (`driver_id` in the physical legacy schema) and many bookings; `(ride_id, passenger_id)` is unique. |
+| Communication and audit | `conversations`, `conversation_messages`, `moderation_actions` | Conversations have starter and owner users and many messages; moderation actions record actor, target type, target ID and reason. |
+
+The `driver_id` column is the legacy physical name for the ride **initiator**, as displayed in the interface; it is not proof that this person is a licensed driver. For `conversations.subject_type/subject_id` and `moderation_actions.target_type/target_id`, the typed target is not a MySQL foreign key and is shown as a dashed relationship in the ER figure.
 
 Primary keys identify rows, foreign keys prevent orphan references, unique keys enforce email and booking/product rules, and `CHECK` constraints keep prices and seat counts within valid ranges. `available_seats` is a derived count maintained transactionally. It should equal `total_seats` minus active bookings for an open ride. MySQL 8 is required for enforced `CHECK` constraints.
 
@@ -58,17 +72,37 @@ The conversation subject uses `subject_type` and `subject_id` to refer to either
 
 ### 5.2 Normalization
 
-Columns contain atomic values (1NF). Single-column primary keys mean non-key values depend on the whole key (2NF). Category and location names are stored in lookup tables, avoiding transitive dependencies and repeated edits (3NF). Available seats is the intentional denormalized field; its benefit is faster ride listing, while its cost is stricter update logic and invariant testing.
+Columns contain atomic values (1NF). All physical primary keys are single columns, including the shared-key `wallet_accounts.user_id` and `order_reviews.order_id`, so there are no partial dependencies on a composite primary key (2NF). The unique composite keys are constraints rather than primary keys. Category and location names live in lookup tables instead of repeating in product, ride or user rows (3NF). Seller identity is derived through `products.seller_id` rather than copied into each order; the agreed sale price is deliberately snapshotted as `orders.transaction_price` so later listing price changes cannot rewrite historical agreements. `rides.available_seats` and wallet account balances are intentionally maintained summaries. They improve common reads but require transactions and reconciliation against bookings and ledger entries.
 
 ### 5.3 Queries and indexes
 
-Representative SQL is in `database/queries.sql`. The product filter uses category, status and price; the route query uses origin, destination, status and departure time; history uses buyer or passenger ID. Aggregates show category sales and route popularity. `database/indexes.sql` defines compound indexes chosen for those predicates. A title query using `LIKE '%word%'` does not use the normal B-tree title index; full-text search is a possible extension.
+Representative executable SQL is in [`database/queries.sql`](../database/queries.sql) and [`database/demo_checks.sql`](../database/demo_checks.sql). The product filter combines status, category, condition, pickup location and price; the route query uses origin, destination, status and departure time. The `v_seller_credit` view calculates completed sales, handover time, rating and refund rate; `v_category_trend` calculates listings, sales and mean sale price for the latest seven days. Views read current base-table data and are not directly indexed in MySQL; base-table indexes and `EXPLAIN` matter. A title query using `LIKE '%word%'` does not use a normal B-tree title index; Chinese ngram full-text search is a possible extension.
 
-Insert an actual `EXPLAIN` table or screenshot here: [TO FILL]. Explain which index was chosen, estimated rows and any scan or sort. Do not claim every query improves: indexes also cost space and slow writes.
+| Index / constraint | Defined in | Supported access or invariant |
+| --- | --- | --- |
+| `idx_products_search(status, category_id, item_condition, pickup_location_id, price)` | `schema.sql` | Structured available-item search; the leftmost-prefix rule determines which predicates help. |
+| `idx_products_filter(category_id, status, price)` and `idx_products_recent(status, created_at)` | `indexes.sql` | Alternative category/price and recent-listing paths; the optimizer may choose either. |
+| `idx_rides_route(origin_id, destination_id, status, departure_time)` | `indexes.sql` | Upcoming rides by route. |
+| `idx_orders_buyer_time(buyer_id, created_at)` | `indexes.sql` | Buyer's newest orders. |
+| `idx_message_thread(conversation_id, message_id)` and `idx_message_unread(conversation_id, read_at, sender_id)` | `schema.sql` | Thread paging and per-conversation unread counts. |
+| `uq_active_order_product(active_product_id)` | `schema.sql` | Prevents concurrent active/completed orders for one item. |
+| `uq_ride_passenger(ride_id, passenger_id)` | `schema.sql` | One booking row per rider per trip, reused after cancellation. |
+
+The recorded current-schema `EXPLAIN` plans in [`experiments/results/advanced-current.csv`](../experiments/results/advanced-current.csv) include the following examples. The `rows` values are optimizer estimates, not exact counts or a timing result.
+
+| Query | Chosen index | Estimated rows | Relevant plan detail |
+| --- | --- | ---: | --- |
+| Product filter | `idx_products_search` | 239 | `Using index condition; Using filesort` |
+| Upcoming rides by route | `idx_rides_route` | 60 | Range access; `Using where; Using index` |
+| Buyer history | `idx_orders_buyer_time` | 3 | Backward index scan for newest orders |
+| Compound item search | `idx_products_search` | 2 | Range access and index condition |
+| Seven-day category trend view | Multiple base-table plans | 1,039 product rows estimated in one subquery | Includes temporary grouping and filesort; it is a candidate for improvement at larger data sizes. |
+
+Do not claim every query improves: indexes also cost space and slow writes. For the presentation, capture a fresh `EXPLAIN` in Workbench or the MySQL client to demonstrate that the submitted database still has these indexes.
 
 ### 5.4 Transactions and concurrency
 
-Purchase and booking each use a row lock plus a transaction. The unique order key prevents duplicate sales even if application logic fails. Ride capacity is checked while holding the ride row lock, so concurrent passengers cannot reserve the last seat twice. Cancelling a booking restores capacity in the same transaction. Rebooking updates the existing booking row instead of violating the unique pair key. See `experiments/concurrency.py` for a test using independent connections.
+Purchase requests, payments, confirmations, refunds and ride bookings use row locks plus transactions. A request reserves a one-unit item; seller acceptance makes it payable. Demo payment moves the order price from buyer available to held credits. After seller handover and buyer receipt confirmation, held credits move to seller available credits and the item becomes sold. Before completion, a confirmed return releases buyer held credits. After completion, a return transfers available credits from seller back to buyer, requiring sufficient seller balance. The item is relisted only after the seller confirms its return. Completed orders cannot be directly cancelled. The same transaction writes the ledger, order event, balance and status changes. The generated unique active-order key prevents duplicate simultaneous purchases. `scripts/check_wallet_workflow.py` races two payments; only one can succeed. Ride capacity is checked while holding the ride row lock.
 
 ## 6. Evaluation and Results
 
@@ -95,22 +129,31 @@ Generate data with `scripts/generate_data.py`, using a disposable database for e
 | Buyer history | 1K | 0.138 / 0.225 | 0.147 / 0.218 | Both plans estimate three rows; no clear latency improvement. |
 | Category aggregate | 1K | 0.212 / 0.337 | 0.287 / 0.364 | Both plans scan 1,000 index entries; extra index did not help. |
 
-The 1K measurements show that indexes are query-specific, and that the optimizer may choose a different index from the one intended. The product filter was slower after indexing; the ride-route query was faster. These small timings should not be treated as a general performance guarantee. Raw CSV files with the full `EXPLAIN` plans are in `experiments/results/`. Repeat at 10K and, if practical, 100K records before making scalability claims. No larger-scale results have been collected yet.
+The 1K before/after measurements predate migration 004. They show that indexes are query-specific: product filtering slowed in that run, while ride-route filtering improved. Current-schema measurements are in `experiments/results/advanced-current.csv`: on the existing local data the compound item search median was 0.170 ms, seller view lookup 0.441 ms and category-trend view 1.330 ms over 20 repetitions. These runs used different schema states and must not be compared as one before/after experiment. Repeat on a clean current-schema database and at 10K rows before making scalability claims. No larger-scale results have been collected yet.
 
 ### 6.3 Correctness and usability
 
 | Scenario | Expected invariant | Actual observed result |
 | --- | --- | --- |
-| Two buyers race for one product | Exactly one order and status `sold` | Two independent connections: one success, one rejected; final order count 1, product `sold`. |
+| Two buyers race for one product | Exactly one active request and status `reserved` | Two independent connections: one success, one rejected; final active order count 1, product `reserved`. |
 | Two passengers race for the last seat | One succeeds; no negative capacity | Two independent connections: one success, one rejected; final available seats 0 and active bookings 1. |
 | Booking cancellation and rebooking | Same booking row reused; capacity correct | Live smoke flow passed: one-seat ride was booked, cancelled, rebooked and then cancelled by its driver; final capacity 1 and active bookings 0. |
 | Invalid or unauthorized form | No unauthorized change | Form token rejection covered by automated test; additional manual authorization checks [TO FILL]. |
 | Register, search, publish, purchase and book | Complete flows visible in UI | Live HTTP smoke check passed for key pages, item purchase and ride booking; manual screen review [TO FILL]. |
 | Upload and replace an item photo | Valid file appears on listing/detail; invalid file rejected | Live integration check passed with PNG converted to JPEG; invalid bytes rejected and deletion/replacement verified. |
 | Buyer and seller history after purchase | One order appears in both profiles; sold item leaves public listing | Live integration check passed. |
+| Insufficient virtual credits | No partial debit or status change | Live wallet check passed; account balances and order state remained unchanged. |
+| Two payment attempts race | One payment; one available debit and one held credit | Two independent connections: one success, one rejected; ledger has exactly the two entries for one payment. |
+| Return after handover | Held credits refunded, item relisted, event history preserved | Live wallet check passed. |
+| Return after completion | Item stays sold during request; confirmed return transfers seller credits back to buyer | Live wallet check passed. |
+| Completed order cancellation | Cannot relist or reverse seller settlement by a direct cancel | Live wallet and admin checks passed. |
+| Seller view and review | Five-star review and correct sales/refund counts | Named demo seed and live view checks passed. |
+| Chief and moderator authorization | Public registration cannot gain a role; moderator cannot edit users or categories | Local integration check passed for promotion, demotion, role boundaries, moderation audit and category changes. |
+| Cancel or moderate transactions | Cancelling relists, while moderation removal prevents relisting | Local integration check passed for request, acceptance, confirmation, cancellation, restore and takedown. |
 | Private product and ride chat | Two participants exchange messages; unrelated user denied | Live integration check passed for both subject types; unrelated user received HTTP 403 on thread and poll. |
+| Unread message notification | Only incoming unread messages count; opening or polling a thread clears them | Live notification check passed for sender, recipient and unrelated user. |
 
-The concurrency run saved exact attempts and final rows in `experiments/results/concurrency.json`. The local smoke run created test records and asserted the invariants above. Capture screenshots and perform the remaining manual checks before final submission.
+The concurrency run saved exact attempts and final rows in `experiments/results/concurrency.json`. `scripts/seed_demo.py` creates reproducible named edge cases and `database/demo_checks.sql` checks ledger reconciliation and active-order uniqueness. Capture screenshots and perform the remaining manual checks before final submission.
 
 ### 6.4 Limitations of the evaluation
 

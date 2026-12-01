@@ -10,6 +10,7 @@ def test_new_empty_conversation_renders(monkeypatch):
         "partner_name": "Another student",
     })
     monkeypatch.setattr(messages, "all_rows", lambda sql, params=(): ())
+    monkeypatch.setattr(messages, "execute", lambda sql, params=(): 0)
     app = create_app({"TESTING": True, "SECRET_KEY": "test-secret"})
     client = app.test_client()
     with client.session_transaction() as session:

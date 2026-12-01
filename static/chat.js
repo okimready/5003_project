@@ -30,6 +30,9 @@
       if (!response.ok) return;
       const messages = await response.json();
       messages.forEach(append);
+      if (messages.some((message) => message.sender_id !== selfId)) {
+        window.dispatchEvent(new Event('messages-read'));
+      }
     } catch (_) {
       // The next poll retries after a temporary network failure.
     } finally {

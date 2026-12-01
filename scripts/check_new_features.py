@@ -80,8 +80,15 @@ def main():
     bought = buyer.post(f"/market/{product_id}/buy", data={"csrf_token": csrf(buyer)})
     assert bought.status_code == 302
     with app.app_context():
-        state = one("SELECT p.status,COUNT(o.order_id) AS orders FROM products p LEFT JOIN orders o ON o.product_id=p.product_id WHERE p.product_id=%s GROUP BY p.product_id,p.status", (product_id,))
-        assert state == {"status": "sold", "orders": 1}, state
+        state = one("SELECT p.status,o.order_id,o.status AS order_status FROM products p JOIN orders o ON o.active_product_id=p.product_id WHERE p.product_id=%s", (product_id,))
+        assert state["status"] == "reserved" and state["order_status"] == "requested", state
+    assert seller.post(f"/orders/{state['order_id']}/accept", data={"csrf_token": csrf(seller)}).status_code == 302
+    assert buyer.post(f"/orders/{state['order_id']}/pay", data={"csrf_token": csrf(buyer)}).status_code == 302
+    assert seller.post(f"/orders/{state['order_id']}/handoff", data={"csrf_token": csrf(seller)}).status_code == 302
+    assert buyer.post(f"/orders/{state['order_id']}/confirm", data={"csrf_token": csrf(buyer)}).status_code == 302
+    with app.app_context():
+        state = one("SELECT p.status,o.status AS order_status FROM products p JOIN orders o ON o.active_product_id=p.product_id WHERE p.product_id=%s", (product_id,))
+        assert state == {"status": "sold", "order_status": "completed"}, state
     assert f"<h2>{unique_title}</h2>" not in buyer.get("/market/?q=" + unique_title.replace(" ", "+")).text
     buyer_profile = buyer.get("/auth/profile").text
     seller_profile = seller.get("/auth/profile").text

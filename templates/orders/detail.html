@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'market/_order_actions.html' import actions with context %}
+{% block title %}{{ t('Order details') }} #{{ order.order_id }} · CampusConnect{% endblock %}
+{% block content %}
+<a href="{{ url_for('auth.profile') }}">← {{ t('My profile') }}</a>
+<section class="card detail order-detail">
+  <p class="eyebrow">{{ t('Order details') }} #{{ order.order_id }}</p>
+  <h1><a href="{{ url_for('market.detail',product_id=order.product_id) }}">{{ order.title }}</a></h1>
+  <p>{{ t('Seller') }}: {{ order.seller }} · {{ t('Buyer') }}: {{ order.buyer }}</p>
+  <p>{{ t('Agreed price') }}: <strong class="price">¥{{ order.transaction_price }}</strong></p>
+  <p>{{ t('Order status') }}: <span class="tag">{{ t(order.status) }}</span></p>
+  {% if order.status == 'refunding' and order.completed_at and session.user_id == order.seller_id %}<p class="form-hint">{{ t('For a completed sale, keep enough available demo credits to refund the buyer after the item is returned.') }} <a href="{{ url_for('wallet.index') }}">{{ t('Demo wallet') }}</a></p>{% endif %}
+  {% if wallet %}<p>{{ t('Available credits') }}: {{ wallet.available_balance }} · {{ t('Held for orders') }}: {{ wallet.held_balance }}</p>{% endif %}
+  {{ actions(order.order_id,order.status,session.user_id == order.buyer_id,session.user_id == order.seller_id,csrf_token) }}
+  {% if order.status == 'completed' and session.user_id == order.buyer_id %}
+    {% if review %}<p>{{ t('Your review') }}: {{ review.rating }}/5 · {{ review.comment }}</p>
+    {% else %}<form method="post" action="{{ url_for('orders.review',order_id=order.order_id) }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ t('Rate this seller') }}<select name="rating" required><option value="">{{ t('Choose rating') }}</option>{% for score in range(1,6) %}<option value="{{ score }}">{{ score }}/5</option>{% endfor %}</select></label><label>{{ t('Review (optional)') }}<textarea name="comment" maxlength="500"></textarea></label><button>{{ t('Submit review') }}</button></form>{% endif %}
+  {% endif %}
+</section>
+<section class="card detail"><h2>{{ t('Order history') }}</h2><ol class="event-list">{% for event in events %}<li><span class="tag">{{ t(event.to_status) }}</span><strong>{{ t(event.action) }}</strong><small>{{ event.actor or t('System') }} · {{ event.created_at }}</small>{% if event.note %}<p>{{ event.note }}</p>{% endif %}</li>{% endfor %}</ol></section>
+{% endblock %}

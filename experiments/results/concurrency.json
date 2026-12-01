@@ -1,5 +1,5 @@
 {
-  "product_id": 1003,
+  "product_id": 1040,
   "purchase_attempts": [
     {
       "user_id": 2,
@@ -12,19 +12,19 @@
     }
   ],
   "product_final": {
-    "status": "sold",
+    "status": "reserved",
     "orders": 1
   },
-  "ride_id": 1002,
+  "ride_id": 1025,
   "booking_attempts": [
     {
       "user_id": 2,
-      "outcome": "success"
+      "outcome": "BusinessError",
+      "detail": "No seats are available."
     },
     {
       "user_id": 3,
-      "outcome": "BusinessError",
-      "detail": "No seats are available."
+      "outcome": "success"
     }
   ],
   "ride_final": {

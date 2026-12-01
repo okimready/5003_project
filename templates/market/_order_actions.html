@@ -1,0 +1,28 @@
+{% macro actions(order_id, status, is_buyer, is_seller, csrf_token) %}
+<div class="order-actions">
+  {% if status == 'requested' and is_seller %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='accept') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Accept request') }}</button></form>
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary">{{ t('Decline request') }}</button></form>
+  {% endif %}
+  {% if status == 'awaiting_payment' and is_buyer %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='pay') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Pay with demo credits') }}</button></form>
+    <a class="button secondary" href="{{ url_for('wallet.index') }}">{{ t('Demo wallet') }}</a>
+  {% endif %}
+  {% if status == 'awaiting_handoff' and is_seller %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='handoff') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Mark handed over') }}</button></form>
+  {% endif %}
+  {% if status == 'awaiting_confirmation' and is_buyer %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Confirm receipt') }}</button></form>
+  {% endif %}
+  {% if status in ['requested','awaiting_payment','awaiting_handoff'] and (is_buyer or is_seller) %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='cancel') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-button">{{ t('Cancel transaction') }}</button></form>
+  {% endif %}
+  {% if status in ['awaiting_confirmation','completed'] and (is_buyer or is_seller) %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='request_refund') }}" class="refund-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="reason" minlength="3" maxlength="500" required placeholder="{{ t('Return reason') }}" aria-label="{{ t('Return reason') }}"><button class="secondary">{{ t('Request return') }}</button></form>
+  {% endif %}
+  {% if status == 'refunding' and is_seller %}
+    <form method="post" action="{{ url_for('orders.update',order_id=order_id,action='approve_refund') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>{{ t('Confirm returned item and refund') }}</button></form>
+  {% endif %}
+  <a class="button secondary" href="{{ url_for('orders.detail',order_id=order_id) }}">{{ t('Order details') }}</a>
+</div>
+{% endmacro %}

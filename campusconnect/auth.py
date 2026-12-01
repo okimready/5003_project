@@ -1,8 +1,9 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .db import all_rows, execute, one
+from .db import all_rows, execute, one, transaction
 from .util import login_required
+from .wallet import create_wallet
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -21,13 +22,17 @@ def register():
         elif dorm and not one("SELECT location_id FROM locations WHERE location_id=%s AND location_type='dormitory'", (dorm,)):
             flash("Choose a valid dormitory.", "danger")
         else:
-            user_id = execute("INSERT INTO users (username,email,password_hash,dormitory_id) VALUES (%s,%s,%s,%s)",
-                              (name, email, generate_password_hash(password), dorm))
+            with transaction() as cur:
+                cur.execute("INSERT INTO users (username,email,password_hash,dormitory_id) VALUES (%s,%s,%s,%s)",
+                            (name, email, generate_password_hash(password), dorm))
+                user_id = cur.lastrowid
+                create_wallet(cur, user_id)
             lang = session.get("lang", "en")
             session.clear()
             session["lang"] = lang
             session["user_id"] = user_id
             session["username"] = name
+            session["role"] = "user"
             return redirect(url_for("dashboard.home"))
     dorms = all_rows("SELECT location_id,location_name FROM locations WHERE location_type='dormitory' ORDER BY location_name")
     return render_template("auth/register.html", dorms=dorms)
@@ -37,7 +42,7 @@ def register():
 def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
-        user = one("SELECT user_id,username,password_hash FROM users WHERE email=%s", (email,))
+        user = one("SELECT user_id,username,password_hash,role FROM users WHERE email=%s", (email,))
         if not user or not check_password_hash(user["password_hash"], request.form.get("password", "")):
             flash("Email or password is incorrect.", "danger")
         else:
@@ -46,6 +51,7 @@ def login():
             session["lang"] = lang
             session["user_id"] = user["user_id"]
             session["username"] = user["username"]
+            session["role"] = user["role"]
             return redirect(url_for("dashboard.home"))
     return render_template("auth/login.html")
 
@@ -75,10 +81,11 @@ def profile():
             session["username"] = name
             flash("Profile updated.", "success")
     user = one("SELECT u.*,l.location_name AS dormitory FROM users u LEFT JOIN locations l ON l.location_id=u.dormitory_id WHERE u.user_id=%s", (user_id,))
+    session["role"] = user["role"]
     dorms = all_rows("SELECT location_id,location_name FROM locations WHERE location_type='dormitory' ORDER BY location_name")
     products = all_rows("SELECT product_id,title,status FROM products WHERE seller_id=%s ORDER BY created_at DESC", (user_id,))
-    purchases = all_rows("SELECT o.order_id,o.transaction_price,o.created_at,p.product_id,p.title,s.username AS seller_name FROM orders o JOIN products p ON p.product_id=o.product_id JOIN users s ON s.user_id=p.seller_id WHERE o.buyer_id=%s ORDER BY o.created_at DESC", (user_id,))
-    sales = all_rows("SELECT o.order_id,o.transaction_price,o.created_at,p.product_id,p.title,b.username AS buyer_name FROM orders o JOIN products p ON p.product_id=o.product_id JOIN users b ON b.user_id=o.buyer_id WHERE p.seller_id=%s ORDER BY o.created_at DESC", (user_id,))
+    purchases = all_rows("SELECT o.order_id,o.status,o.transaction_price,o.created_at,p.product_id,p.title,s.username AS seller_name FROM orders o JOIN products p ON p.product_id=o.product_id JOIN users s ON s.user_id=p.seller_id WHERE o.buyer_id=%s ORDER BY o.created_at DESC,o.order_id DESC", (user_id,))
+    sales = all_rows("SELECT o.order_id,o.status,o.transaction_price,o.created_at,p.product_id,p.title,b.username AS buyer_name FROM orders o JOIN products p ON p.product_id=o.product_id JOIN users b ON b.user_id=o.buyer_id WHERE p.seller_id=%s ORDER BY o.created_at DESC,o.order_id DESC", (user_id,))
     bookings = all_rows("SELECT b.booking_id,b.status,b.booking_price,r.departure_time,lo.location_name AS origin,ld.location_name AS destination FROM ride_bookings b JOIN rides r ON r.ride_id=b.ride_id JOIN locations lo ON lo.location_id=r.origin_id JOIN locations ld ON ld.location_id=r.destination_id WHERE b.passenger_id=%s ORDER BY r.departure_time DESC", (user_id,))
     offered = all_rows("SELECT r.ride_id,r.status,r.departure_time,lo.location_name AS origin,ld.location_name AS destination FROM rides r JOIN locations lo ON lo.location_id=r.origin_id JOIN locations ld ON ld.location_id=r.destination_id WHERE r.driver_id=%s ORDER BY r.departure_time DESC", (user_id,))
     conversations = one("SELECT COUNT(*) AS n FROM conversations WHERE starter_id=%s OR owner_id=%s", (user_id, user_id))["n"]
