@@ -1,0 +1,9 @@
+size,query,phase,timed_executions,median_ms,p95_ms,returned_rows,index,access,estimated_rows,extra
+1000,product_filter,baseline,120,0.1925,0.2231,50,idx_products_search,ref,235,Using index condition; Using filesort
+1000,product_filter,indexed,120,0.1941,0.2053,50,idx_products_search,ref,235,Using index condition; Using filesort
+1000,ride_route,baseline,120,0.1804,0.2009,50,"destination_id,origin_id",index_merge,42,"Using intersect(destination_id,origin_id); Using where; Using filesort"
+1000,ride_route,indexed,120,0.1275,0.1431,50,idx_rides_route,range,51,Using where; Using index
+10000,product_filter,baseline,120,0.828,0.8541,50,idx_products_search,ref,2045,Using index condition; Using filesort
+10000,product_filter,indexed,120,0.1816,0.1929,50,idx_products_filter,range,1949,Using index condition
+10000,ride_route,baseline,120,0.622,0.6373,50,"origin_id,destination_id",index_merge,404,"Using intersect(origin_id,destination_id); Using where; Using filesort"
+10000,ride_route,indexed,120,0.1296,0.1368,50,idx_rides_route,range,466,Using where; Using index
